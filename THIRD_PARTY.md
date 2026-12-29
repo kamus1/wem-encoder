@@ -38,7 +38,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## libogg 1.3.6
 
-Downloaded by `build.sh --windows` from https://github.com/xiph/ogg and statically linked into `build/encode.exe`. The Linux build links the system libogg.
+Downloaded by `build.sh` from https://github.com/xiph/ogg and statically linked into `build/encode` and `build/encode.exe`.
 
 ```
 Copyright (c) 2002, Xiph.org Foundation

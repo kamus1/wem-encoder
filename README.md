@@ -1,6 +1,6 @@
 # wem-encoder
 
-Turns a PCM `.wav` into a Wwise Vorbis `.wem` without Wwise. It works on Linux and Windows, and it is the inverse of [ww2ogg](https://github.com/hcs64/ww2ogg).
+Turns a PCM `.wav` into a Wwise Vorbis `.wem` without Wwise. It works on Linux, macOS and Windows, and it is the inverse of [ww2ogg](https://github.com/hcs64/ww2ogg).
 
 It was made for Rocksmith 2014 CDLC, the only place it has been tested. Other games that use Wwise 2019–2023 Vorbis may work, but nobody has checked.
 
@@ -11,12 +11,13 @@ song.wav ─ build/encode (aoTuV b6.03, VBR q4) ─▶ Ogg Vorbis ─ wem.py (re
 ## Use
 
 ```sh
-sh build.sh                                   # downloads aoTuV and builds build/encode (once; needs a C compiler, make, libogg)
+sh build.sh                                   # downloads aoTuV and builds build/encode (once; needs a C compiler and make)
 python wav2wem.py song.wav song.wem           # builds the encoder first if it is missing
 sh build.sh --windows                         # cross-compiles build/encode.exe for Windows (needs mingw-w64-gcc)
 ```
 
 - **Input:** a 16-bit PCM WAV, any rate, 1–8 channels.
+- **On macOS,** Apple's command line tools are enough (`xcode-select --install`).
 - **On Windows,** `wav2wem.py` uses `build\encode.exe`. Download it from the [releases](https://github.com/kamus1/wem-encoder/releases) or cross-compile it on Linux with `sh build.sh --windows`. GitHub Actions builds each release from the tagged source, with a sha256 to check the download. It is static and needs only DLLs that ship with Windows.
 - **Checking against Wwise:** `check.py` compares the result with a `.wem` that Wwise made from the same `.wav`. It needs [ww2ogg](https://github.com/hcs64/ww2ogg) and revorb, found in the PATH or in a folder given with `--tools`.
 
@@ -41,6 +42,8 @@ An A/B test packaged the same songs twice, once with this encoder's `.wem` and o
 - **Quality:** SNR against the `.wav` is 18–22 dB for ours and 12.6–16 dB for Wwise. Our files are 1–9 % smaller.
 
 The Windows build passes the same check, both under Wine and on a real Windows 11. Its output differs from the Linux build by a few bytes, because MinGW's math library rounds differently. Paths with non-ASCII characters work.
+
+The macOS build (Apple Silicon, macOS 27) also passes the check, on 3 files of up to 9 min, and differs from the Linux output by a few bytes. It has not been tried in the game on a Mac, nor on an Intel Mac.
 
 ## Format
 

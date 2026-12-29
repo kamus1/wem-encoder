@@ -17,6 +17,8 @@ Usage:
   python wem.py --info file.wem [...]          # dump a .wem's header fields
 """
 
+from __future__ import annotations          # "X | None" on Python 3.9 (the one macOS ships)
+
 import struct
 import sys
 from dataclasses import dataclass

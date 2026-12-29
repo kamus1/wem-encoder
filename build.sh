@@ -13,7 +13,8 @@ OGG_SHA=83e6704730683d004d20e21b8f7f55dcb3383cdf84c0daedf30bde175f774638
 fetch() {  # url file sha256
     mkdir -p "$W/src"
     [ -f "$W/src/$2" ] || curl -sL -o "$W/src/$2" "$1"
-    echo "$3  $W/src/$2" | sha256sum -c - >/dev/null
+    if command -v sha256sum >/dev/null; then SHA=sha256sum; else SHA="shasum -a 256"; fi   # older macOS: only shasum
+    echo "$3  $W/src/$2" | $SHA -c - >/dev/null
 }
 
 # configure + make install of a source tarball into $prefix (extra configure args after the prefix)
@@ -23,9 +24,11 @@ build_lib() {  # tarball dir prefix [configure args...]
     rm -rf "$W/src/$dir.build" && mkdir -p "$W/src/$dir.build"
     tar xzf "$W/src/$tarball" -C "$W/src/$dir.build"
     cd "$W/src/$dir.build/$dir"
-    chmod +x configure
+    # aoTuV's configure passes a PowerPC-era flag on macOS that Apple's current linker rejects
+    sed 's/ -force_cpusubtype_ALL//g' configure > configure.new && mv configure.new configure
+    chmod +x configure install-sh           # aoTuV's install-sh is not executable; macOS's configure runs it
     ./configure --prefix="$prefix" --disable-shared --enable-static -q "$@"
-    make -j"$(nproc)" -s
+    make -j"$(nproc 2>/dev/null || sysctl -n hw.ncpu)" -s
     make install -s
     cd "$ROOT"
 }
@@ -50,9 +53,15 @@ if [ "$1" = "--windows" ]; then
     exit 0
 fi
 
-if [ ! -f "$W/aotuv/lib/libvorbisenc.a" ]; then
-    build_lib aotuv.tar.gz "vorbis_aotuv-$AOTUV_VER" "$W/aotuv" --disable-docs --disable-examples
+P="$W/aotuv"
+if [ ! -f "$P/lib/libogg.a" ]; then
+    fetch "https://github.com/xiph/ogg/releases/download/v$OGG_VER/libogg-$OGG_VER.tar.gz" libogg.tar.gz "$OGG_SHA"
+    build_lib libogg.tar.gz "libogg-$OGG_VER" "$P"
 fi
-cc -O2 -Wall -o "$W/encode" "$ROOT/encode.c" -I"$W/aotuv/include" \
-    "$W/aotuv/lib/libvorbisenc.a" "$W/aotuv/lib/libvorbis.a" -logg -lm
+if [ ! -f "$P/lib/libvorbisenc.a" ]; then
+    build_lib aotuv.tar.gz "vorbis_aotuv-$AOTUV_VER" "$P" \
+        OGG_CFLAGS="-I$P/include" OGG_LIBS="-L$P/lib -logg" --disable-docs --disable-examples
+fi
+cc -O2 -Wall -o "$W/encode" "$ROOT/encode.c" -I"$P/include" \
+    "$P/lib/libvorbisenc.a" "$P/lib/libvorbis.a" "$P/lib/libogg.a" -lm
 echo "$W/encode"
