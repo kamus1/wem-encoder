@@ -12,6 +12,8 @@ Usage: python check.py <folder> [more folders] [--name song_preview] [--quality 
        [--tools DIR]   (folder with ww2ogg and revorb; default: found in PATH)
 """
 
+from __future__ import annotations          # "X | None" on Python 3.9 (the one macOS ships)
+
 import argparse
 import shutil
 import subprocess
