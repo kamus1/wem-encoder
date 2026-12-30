@@ -14,11 +14,20 @@ song.wav ─ build/encode (aoTuV b6.03, VBR q4) ─▶ Ogg Vorbis ─ wem.py (re
 sh build.sh                                   # downloads aoTuV and builds build/encode (once; needs a C compiler and make)
 python wav2wem.py song.wav song.wem           # builds the encoder first if it is missing
 sh build.sh --windows                         # cross-compiles build/encode.exe for Windows (needs mingw-w64-gcc)
+sh build.sh --wasm                            # build/encode.mjs and encode.wasm, for the browser and Node (needs Emscripten)
 ```
 
 - **Input:** a 16-bit PCM WAV, any rate, 1–8 channels.
 - **On macOS,** Apple's command line tools are enough (`xcode-select --install`).
 - **On Windows,** `wav2wem.py` uses `build\encode.exe`. Download it from the [releases](https://github.com/kamus1/wem-encoder/releases) or cross-compile it on Linux with `sh build.sh --windows`. GitHub Actions builds each release from the tagged source, with a sha256 to check the download. It is static and needs only DLLs that ship with Windows.
+- **In the browser,** `encode.mjs` is a module with a file system of its own: write the `.wav` in it, call the program and read the Ogg. `wem.py` needs only Python's standard library, so it runs in Pyodide.
+
+  ```js
+  import createEncoder from "./encode.mjs";
+  const encoder = await createEncoder();                  // one per file
+  encoder.FS.writeFile("/in.wav", wav);
+  if (encoder.callMain(["/in.wav", "/out.ogg"]) === 0) ogg = encoder.FS.readFile("/out.ogg");
+  ```
 - **Checking against Wwise:** `check.py` compares the result with a `.wem` that Wwise made from the same `.wav`. It needs [ww2ogg](https://github.com/hcs64/ww2ogg) and revorb, found in the PATH or in a folder given with `--tools`.
 
 ```sh
@@ -44,6 +53,8 @@ An A/B test packaged the same songs twice, once with this encoder's `.wem` and o
 The Windows build passes the same check, both under Wine and on a real Windows 11. Its output differs from the Linux build by a few bytes, because MinGW's math library rounds differently. Paths with non-ASCII characters work.
 
 The macOS build (Apple Silicon, macOS 27) also passes the check, on 3 files of up to 9 min, and differs from the Linux output by a few bytes. It has not been tried in the game on a Mac, nor on an Intel Mac.
+
+The WebAssembly build gives the same quality as the Linux one on 2 songs (4 and 8.7 min): same length, same setup and 96 % of the audio packets identical; the rest differ by rounding. A song made with it in Firefox plays in the game, on Linux.
 
 ## Format
 

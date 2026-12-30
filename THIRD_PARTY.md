@@ -2,7 +2,7 @@
 
 ## aoTuV b6.03 (libvorbis fork)
 
-Downloaded by `build.sh` from https://github.com/AO-Yumi/vorbis_aotuv and statically linked into `build/encode` and `build/encode.exe`.
+Downloaded by `build.sh` from https://github.com/AO-Yumi/vorbis_aotuv and statically linked into `build/encode`, `build/encode.exe` and `build/encode.wasm`.
 
 ```
 aoTuV - Copyright (c) 2003-2021 Aoyumi
