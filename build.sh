@@ -2,6 +2,7 @@
 # Builds the encoder against a local static aoTuV b6.03 (downloaded and compiled into build/ if missing).
 #   sh build.sh            -> build/encode      (this machine)
 #   sh build.sh --windows  -> build/encode.exe  (Windows x64, cross-compiled with MinGW-w64; static, no DLLs)
+#   sh build.sh --wasm     -> build/encode.mjs and encode.wasm  (browser and Node, with Emscripten)
 set -e
 ROOT=$(cd "$(dirname "$0")" && pwd)
 W="$ROOT/build"
@@ -27,7 +28,7 @@ build_lib() {  # tarball dir prefix [configure args...]
     # aoTuV's configure passes a PowerPC-era flag on macOS that Apple's current linker rejects
     sed 's/ -force_cpusubtype_ALL//g' configure > configure.new && mv configure.new configure
     chmod +x configure install-sh           # aoTuV's install-sh is not executable; macOS's configure runs it
-    ./configure --prefix="$prefix" --disable-shared --enable-static -q "$@"
+    $CONFIGURE ./configure --prefix="$prefix" --disable-shared --enable-static -q "$@"
     make -j"$(nproc 2>/dev/null || sysctl -n hw.ncpu)" -s
     make install -s
     cd "$ROOT"
@@ -50,6 +51,26 @@ if [ "$1" = "--windows" ]; then
     $HOST-gcc -O2 -Wall -static -o "$W/encode.exe" "$ROOT/encode.c" -I"$P/include" \
         "$P/lib/libvorbisenc.a" "$P/lib/libvorbis.a" "$P/lib/libogg.a" -lshell32 -lm
     echo "$W/encode.exe"
+    exit 0
+fi
+
+if [ "$1" = "--wasm" ]; then
+    P="$W/wasm"
+    command -v emcc >/dev/null || { echo "needs emcc (https://emscripten.org/docs/getting_started/downloads.html)" >&2; exit 1; }
+    CONFIGURE=emconfigure
+    if [ ! -f "$P/lib/libogg.a" ]; then
+        fetch "https://github.com/xiph/ogg/releases/download/v$OGG_VER/libogg-$OGG_VER.tar.gz" libogg.tar.gz "$OGG_SHA"
+        build_lib libogg.tar.gz "libogg-$OGG_VER" "$P" --host=none-unknown-linux
+    fi
+    if [ ! -f "$P/lib/libvorbisenc.a" ]; then
+        build_lib aotuv.tar.gz "vorbis_aotuv-$AOTUV_VER" "$P" --host=none-unknown-linux \
+            OGG_CFLAGS="-I$P/include" OGG_LIBS="-L$P/lib -logg" --disable-docs --disable-examples
+    fi
+    emcc -O3 -Wall -o "$W/encode.mjs" "$ROOT/encode.c" -I"$P/include" \
+        "$P/lib/libvorbisenc.a" "$P/lib/libvorbis.a" "$P/lib/libogg.a" \
+        -sMODULARIZE -sEXPORT_ES6 -sINVOKE_RUN=0 -sEXPORTED_RUNTIME_METHODS=FS,callMain \
+        -sALLOW_MEMORY_GROWTH -sMAXIMUM_MEMORY=4GB -sENVIRONMENT=web,worker,node
+    echo "$W/encode.mjs"
     exit 0
 fi
 
