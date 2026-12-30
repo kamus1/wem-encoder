@@ -54,7 +54,7 @@ The Windows build passes the same check, both under Wine and on a real Windows 1
 
 The macOS build (Apple Silicon, macOS 27) also passes the check, on 3 files of up to 9 min, and differs from the Linux output by a few bytes. It has not been tried in the game on a Mac, nor on an Intel Mac.
 
-The WebAssembly build gives the same quality as the Linux one on 2 songs (4 and 8.7 min): same length, same setup and 96 % of the audio packets identical; the rest differ by rounding. It has not been tried in the game yet.
+The WebAssembly build gives the same quality as the Linux one on 2 songs (4 and 8.7 min): same length, same setup and 96 % of the audio packets identical; the rest differ by rounding. A song made with it in Firefox plays in the game, on Linux.
 
 ## Format
 
